@@ -3,7 +3,6 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -21,15 +20,15 @@
             font-family: Arial, sans-serif;
             background: #edf2ed;
             color: #26382c;
-            padding: 20px;
             margin: 0;
+            padding: 20px;
         }
 
         main {
             max-width: 450px;
-            margin: 20px auto;
-            background: white;
+            margin: 30px auto;
             padding: 25px;
+            background: white;
             border-radius: 15px;
             box-shadow: 0 4px 15px #00000015;
         }
@@ -37,17 +36,18 @@
         h1 {
             text-align: center;
             color: #315d45;
+            margin-bottom: 30px;
         }
 
         h2 {
-            font-size: 20px;
             text-align: center;
+            font-size: 21px;
         }
 
         label {
             display: block;
+            margin-top: 18px;
             font-weight: bold;
-            margin-top: 15px;
         }
 
         input, select, button {
@@ -55,8 +55,8 @@
             padding: 12px;
             margin-top: 8px;
             font-size: 16px;
-            border: 1px solid #cccccc;
             border-radius: 8px;
+            border: 1px solid #cccccc;
         }
 
         button {
@@ -68,13 +68,25 @@
         }
 
         button:disabled {
-            background: #999999;
+            background: #aaaaaa;
             cursor: not-allowed;
         }
 
-        #message {
-            text-align: center;
+        .secondary-button {
+            background: #e5ebe5;
+            color: #315d45;
+        }
+
+        .user-info {
+            padding: 12px;
+            background: #edf2ed;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .message {
             margin-top: 20px;
+            text-align: center;
             overflow-wrap: anywhere;
         }
 
@@ -90,6 +102,13 @@
             display: none !important;
         }
 
+        footer {
+            text-align: center;
+            color: #777777;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+
     </style>
 
 </head>
@@ -100,74 +119,141 @@
 
     <h1>KitchInfo</h1>
 
-    <h2 id="itemName">Reading QR code...</h2>
 
-    <form id="transactionForm">
+    <!-- =========================================
+         SCREEN 1: USER LOGIN
+    ========================================== -->
 
-        <label for="username">Username</label>
+    <section id="loginScreen">
 
-        <input
-            id="username"
-            type="text"
-            placeholder="Enter your KitchInfo username"
-            required
-        >
+        <h2>User Login</h2>
 
-        <label for="action">Action</label>
+        <form id="loginForm">
 
-        <select id="action" required>
-
-            <option value="add">
-                Add to Inventory
-            </option>
-
-            <option value="remove">
-                Remove from Inventory
-            </option>
-
-            <option value="shop">
-                Add to Shopping List
-            </option>
-
-        </select>
-
-        <label for="quantity">Quantity</label>
-
-        <input
-            id="quantity"
-            type="number"
-            min="0.000001"
-            step="any"
-            value="1"
-            required
-        >
-
-        <div id="expirySection">
-
-            <label for="expiryDate">Expiry Date</label>
+            <label for="username">
+                Username
+            </label>
 
             <input
-                id="expiryDate"
-                type="date"
+                id="username"
+                type="text"
+                placeholder="Enter your KitchInfo username"
+                maxlength="100"
                 required
             >
 
+            <button type="submit">
+                Continue
+            </button>
+
+        </form>
+
+        <p id="loginMessage" class="message"></p>
+
+    </section>
+
+
+    <!-- =========================================
+         SCREEN 2: INVENTORY MANAGEMENT
+    ========================================== -->
+
+    <section id="inventoryScreen" hidden>
+
+        <div class="user-info">
+
+            User:
+            <strong id="currentUser"></strong>
+
         </div>
 
-        <button id="submitButton" type="submit">
-            Save Changes
+        <h2 id="itemName">
+            Scanned Item
+        </h2>
+
+        <form id="inventoryForm">
+
+            <label for="action">
+                Select Action
+            </label>
+
+            <select id="action" required>
+
+                <option value="add">
+                    Add to Inventory
+                </option>
+
+                <option value="remove">
+                    Remove from Inventory
+                </option>
+
+                <option value="shop">
+                    Add to Shopping List
+                </option>
+
+            </select>
+
+
+            <label for="quantity" id="quantityLabel">
+                Quantity
+            </label>
+
+            <input
+                id="quantity"
+                type="number"
+                min="0.000001"
+                step="any"
+                value="1"
+                required
+            >
+
+
+            <div id="expirySection">
+
+                <label for="expiryDate">
+                    Expiry Date
+                </label>
+
+                <input
+                    id="expiryDate"
+                    type="date"
+                    required
+                >
+
+            </div>
+
+
+            <button id="saveButton" type="submit">
+                Save Changes
+            </button>
+
+        </form>
+
+        <p id="inventoryMessage"
+           class="message"
+           role="status">
+        </p>
+
+        <button
+            id="logoutButton"
+            class="secondary-button"
+            type="button"
+        >
+            Change User
         </button>
 
-    </form>
+    </section>
 
-    <p id="message" role="status"></p>
+    <footer>
+        KitchInfo | Version 2.0
+    </footer>
 
 </main>
+
 
 <script>
 
 // ==================================================
-// FLASK SERVER ADDRESS
+// FLASK SERVER CONFIGURATION
 // ==================================================
 
 const FLASK_URL =
@@ -178,8 +264,32 @@ const FLASK_URL =
 // HTML ELEMENTS
 // ==================================================
 
+const loginScreen =
+    document.getElementById("loginScreen");
+
+const inventoryScreen =
+    document.getElementById("inventoryScreen");
+
+const loginForm =
+    document.getElementById("loginForm");
+
+const inventoryForm =
+    document.getElementById("inventoryForm");
+
 const usernameInput =
     document.getElementById("username");
+
+const currentUser =
+    document.getElementById("currentUser");
+
+const loginMessage =
+    document.getElementById("loginMessage");
+
+const inventoryMessage =
+    document.getElementById("inventoryMessage");
+
+const itemName =
+    document.getElementById("itemName");
 
 const actionInput =
     document.getElementById("action");
@@ -187,91 +297,61 @@ const actionInput =
 const quantityInput =
     document.getElementById("quantity");
 
+const quantityLabel =
+    document.getElementById("quantityLabel");
+
 const expiryInput =
     document.getElementById("expiryDate");
 
 const expirySection =
     document.getElementById("expirySection");
 
-const itemName =
-    document.getElementById("itemName");
+const saveButton =
+    document.getElementById("saveButton");
 
-const form =
-    document.getElementById("transactionForm");
-
-const message =
-    document.getElementById("message");
-
-const submitButton =
-    document.getElementById("submitButton");
+const logoutButton =
+    document.getElementById("logoutButton");
 
 
 // ==================================================
-// READ EXISTING QR CODE
+// CURRENT USER AND TRANSACTION
+// ==================================================
+
+let username = "";
+
+let pendingTransaction = null;
+
+let submitting = false;
+
+
+// ==================================================
+// READ QR CODE PARAMETERS
 // ==================================================
 
 const params = new URLSearchParams(
     window.location.search
 );
 
-const type = (
+const itemType = (
     params.get("type") ||
     (params.has("ingredientID") ? "ingredient" :
      params.has("mealID") ? "meal" : "")
 ).toLowerCase();
 
-const id = Number(
+const itemID = Number(
     params.get("id") ||
     params.get("ingredientID") ||
     params.get("mealID")
 );
 
 const validQR =
-    Number.isSafeInteger(id) &&
-    id > 0 &&
-    ["ingredient", "meal"].includes(type);
+    Number.isSafeInteger(itemID) &&
+    itemID > 0 &&
+    ["ingredient", "meal"].includes(itemType);
 
 
 // ==================================================
-// DISPLAY SCANNED ITEM
-// ==================================================
-
-if (!validQR) {
-
-    itemName.textContent = "Invalid QR Code";
-
-    submitButton.disabled = true;
-
-    message.textContent =
-        "Please scan a valid KitchInfo QR code.";
-
-    message.className = "error";
-
-} else if (type === "ingredient") {
-
-    itemName.textContent = "Ingredient #" + id;
-
-} else if (type === "meal") {
-
-    itemName.textContent = "Meal #" + id;
-
-    quantityInput.previousElementSibling.textContent =
-        "Number of Servings";
-
-    actionInput.options[0].textContent =
-        "Add Meal to Inventory";
-
-    actionInput.options[1].textContent =
-        "Remove Meal from Inventory";
-
-    actionInput.options[2].textContent =
-        "Add Meal Ingredients to Shopping List";
-
-}
-
-
-// ==================================================
-// REMEMBER USERNAME
+// REMEMBER PREVIOUS USERNAME
 // ==================================================
 
 try {
@@ -281,41 +361,197 @@ try {
 
 } catch (error) {
 
-    // Continue if browser storage is unavailable.
+    // Browser storage is unavailable.
 
 }
 
 
 // ==================================================
-// DEFAULT EXPIRY DATE: ONE MONTH AHEAD
+// DEFAULT EXPIRY DATE
 // ==================================================
 
-const expiry = new Date();
+function setDefaultExpiry() {
 
-const originalDay = expiry.getDate();
+    const expiry = new Date();
 
-expiry.setDate(1);
+    const originalDay = expiry.getDate();
 
-expiry.setMonth(expiry.getMonth() + 1);
+    expiry.setDate(1);
 
-const lastDay = new Date(
-    expiry.getFullYear(),
-    expiry.getMonth() + 1,
-    0
-).getDate();
+    expiry.setMonth(expiry.getMonth() + 1);
 
-expiry.setDate(
-    Math.min(originalDay, lastDay)
-);
+    const lastDay = new Date(
+        expiry.getFullYear(),
+        expiry.getMonth() + 1,
+        0
+    ).getDate();
 
-expiryInput.value =
-    expiry.getFullYear() + "-" +
-    String(expiry.getMonth() + 1).padStart(2, "0") + "-" +
-    String(expiry.getDate()).padStart(2, "0");
+    expiry.setDate(
+        Math.min(originalDay, lastDay)
+    );
+
+    expiryInput.value =
+        expiry.getFullYear() + "-" +
+        String(expiry.getMonth() + 1).padStart(2, "0") + "-" +
+        String(expiry.getDate()).padStart(2, "0");
+
+}
+
+setDefaultExpiry();
 
 
 // ==================================================
-// SHOW EXPIRY ONLY WHEN ADDING INVENTORY
+// DISPLAY SCANNED ITEM
+// ==================================================
+
+function displayItem() {
+
+    if (!validQR) {
+
+        itemName.textContent = "Invalid QR Code";
+
+        saveButton.disabled = true;
+
+        inventoryMessage.textContent =
+            "Please scan a valid KitchInfo QR code.";
+
+        inventoryMessage.className = "message error";
+
+        return;
+
+    }
+
+    if (itemType === "ingredient") {
+
+        itemName.textContent =
+            "Ingredient #" + itemID;
+
+        quantityLabel.textContent =
+            "Quantity (standard ingredient unit)";
+
+    }
+
+    if (itemType === "meal") {
+
+        itemName.textContent =
+            "Meal #" + itemID;
+
+        quantityLabel.textContent =
+            "Number of Servings";
+
+        actionInput.options[0].textContent =
+            "Add Meal to Inventory";
+
+        actionInput.options[1].textContent =
+            "Remove Meal from Inventory";
+
+        actionInput.options[2].textContent =
+            "Add Meal Ingredients to Shopping List";
+
+        saveButton.disabled = true;
+
+        inventoryMessage.textContent =
+            "Meal transactions are not yet enabled.";
+
+    }
+
+}
+
+
+// ==================================================
+// LOGIN SCREEN
+// ==================================================
+
+loginForm.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    username = usernameInput.value.trim();
+
+    if (!username) {
+
+        loginMessage.textContent =
+            "Please enter your username.";
+
+        loginMessage.className = "message error";
+
+        return;
+
+    }
+
+    try {
+
+        localStorage.setItem(
+            "kitchinfo_username",
+            username
+        );
+
+    } catch (error) {
+
+        // Continue without remembering username.
+
+    }
+
+    currentUser.textContent = username;
+
+    loginMessage.textContent = "";
+
+    loginScreen.hidden = true;
+
+    inventoryScreen.hidden = false;
+
+    displayItem();
+
+});
+
+
+// ==================================================
+// CHANGE USER
+// ==================================================
+
+logoutButton.addEventListener("click", function() {
+
+    if (submitting) {
+        return;
+    }
+
+    username = "";
+
+    pendingTransaction = null;
+
+    inventoryScreen.hidden = true;
+
+    loginScreen.hidden = false;
+
+    usernameInput.value = "";
+
+    inventoryMessage.textContent = "";
+
+    inventoryForm.reset();
+
+    setDefaultExpiry();
+
+    updateExpiryVisibility();
+
+    saveButton.disabled = false;
+
+    try {
+
+        localStorage.removeItem(
+            "kitchinfo_username"
+        );
+
+    } catch (error) {
+
+        // Browser storage is unavailable.
+
+    }
+
+});
+
+
+// ==================================================
+// EXPIRY DATE VISIBILITY
 // ==================================================
 
 function updateExpiryVisibility() {
@@ -337,165 +573,205 @@ updateExpiryVisibility();
 
 
 // ==================================================
-// SUBMIT TRANSACTION TO FLASK
+// RESET TRANSACTION WHEN INPUT CHANGES
 // ==================================================
 
-let pendingTransaction = null;
+inventoryForm.addEventListener("input", function() {
 
-form.addEventListener("input", () => {
     pendingTransaction = null;
+
 });
 
-form.addEventListener("submit", async function(event) {
 
-    event.preventDefault();
+// ==================================================
+// SUBMIT INVENTORY TRANSACTION
+// ==================================================
 
-    message.textContent = "";
+inventoryForm.addEventListener(
+    "submit",
+    async function(event) {
 
-    const username = usernameInput.value.trim();
+        event.preventDefault();
 
-    const action = actionInput.value;
+        if (submitting) {
+            return;
+        }
 
-    const quantity = Number(quantityInput.value);
+        const action = actionInput.value;
 
-
-    // VALIDATE INPUT
-
-    if (!validQR ||
-        !username ||
-        !Number.isFinite(quantity) ||
-        quantity <= 0 ||
-        !["add", "remove", "shop"].includes(action)) {
-
-        message.textContent =
-            "Please enter valid information.";
-
-        message.className = "error";
-
-        return;
-
-    }
-
-
-    // REMEMBER USERNAME
-
-    try {
-
-        localStorage.setItem(
-            "kitchinfo_username",
-            username
+        const quantity = Number(
+            quantityInput.value
         );
 
-    } catch (error) {
-
-        // Continue without saving username.
-
-    }
+        inventoryMessage.textContent = "";
 
 
-    // CREATE JSON TRANSACTION
-    // Reuse the ID if an unchanged submission is retried.
+        // VALIDATE TRANSACTION
 
-    if (!pendingTransaction) {
+        if (
+            !username ||
+            !validQR ||
+            itemType !== "ingredient" ||
+            !Number.isFinite(quantity) ||
+            quantity <= 0 ||
+            !["add", "remove", "shop"].includes(action)
+        ) {
 
-        pendingTransaction = {
+            inventoryMessage.textContent =
+                "Invalid transaction information.";
 
-            transactionID: crypto.randomUUID(),
+            inventoryMessage.className =
+                "message error";
 
-            username: username,
-
-            type: type,
-
-            action: action,
-
-            quantity: quantity,
-
-            expiry_date:
-                action === "add"
-                ? expiryInput.value
-                : null
-
-        };
-
-        if (type === "ingredient") {
-
-            pendingTransaction.ingredientID = id;
-
-        } else {
-
-            pendingTransaction.mealID = id;
+            return;
 
         }
 
-    }
+
+        // CREATE JSON TRANSACTION
+
+        if (!pendingTransaction) {
+
+            pendingTransaction = {
+
+                transactionID: crypto.randomUUID(),
+
+                username: username,
+
+                type: itemType,
+
+                ingredientID: itemID,
+
+                action: action,
+
+                quantity: quantity,
+
+                expiry_date:
+                    action === "add"
+                    ? expiryInput.value
+                    : null
+
+            };
+
+        }
 
 
-    // SEND TO FLASK
+        // CHECK FLASK CONFIGURATION
 
-    submitButton.disabled = true;
+        if (FLASK_URL.includes("YOUR_USERNAME")) {
 
-    submitButton.textContent = "Saving...";
+            inventoryMessage.textContent =
+                "Flask server has not been configured yet.";
 
-    try {
+            inventoryMessage.className =
+                "message error";
 
-        const response = await fetch(
-            FLASK_URL + "/submit_transaction",
-            {
+            return;
 
-                method: "POST",
+        }
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
 
-                body: JSON.stringify(pendingTransaction)
+        // DISABLE CONTROLS WHILE SAVING
+
+        submitting = true;
+
+        saveButton.disabled = true;
+
+        logoutButton.disabled = true;
+
+        actionInput.disabled = true;
+
+        quantityInput.disabled = true;
+
+        expiryInput.disabled = true;
+
+        saveButton.textContent = "Saving...";
+
+
+        // SEND TRANSACTION TO FLASK
+
+        try {
+
+            const response = await fetch(
+
+                FLASK_URL + "/submit_transaction",
+
+                {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(
+                        pendingTransaction
+                    )
+
+                }
+
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Server returned HTTP " +
+                    response.status
+                );
 
             }
-        );
 
-        if (!response.ok) {
+            const result = await response.json();
 
-            throw new Error(
-                "Server returned HTTP " + response.status
-            );
+            if (result.success !== true) {
+
+                throw new Error(
+                    result.message ||
+                    "Transaction rejected."
+                );
+
+            }
+
+            inventoryMessage.textContent =
+                "Changes submitted successfully. " +
+                "They will be available for approval " +
+                "when you log into KitchInfo.";
+
+            inventoryMessage.className =
+                "message success";
+
+            pendingTransaction = null;
+
+        } catch (error) {
+
+            inventoryMessage.textContent =
+                "Unable to confirm that changes were saved. " +
+                error.message;
+
+            inventoryMessage.className =
+                "message error";
+
+        } finally {
+
+            submitting = false;
+
+            saveButton.disabled = false;
+
+            logoutButton.disabled = false;
+
+            actionInput.disabled = false;
+
+            quantityInput.disabled = false;
+
+            expiryInput.disabled = false;
+
+            saveButton.textContent = "Save Changes";
 
         }
-
-        const result = await response.json();
-
-        if (result.success !== true) {
-
-            throw new Error(
-                result.message || "Transaction rejected."
-            );
-
-        }
-
-        message.textContent =
-            "Transaction saved successfully. " +
-            "It will be available when you log into KitchInfo.";
-
-        message.className = "success";
-
-        pendingTransaction = null;
-
-    } catch (error) {
-
-        message.textContent =
-            "Unable to confirm that the transaction was saved. " +
-            error.message;
-
-        message.className = "error";
-
-    } finally {
-
-        submitButton.disabled = false;
-
-        submitButton.textContent = "Save Changes";
 
     }
 
-});
+);
 
 </script>
 
