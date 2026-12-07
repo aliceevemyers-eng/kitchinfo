@@ -1,0 +1,504 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>KitchInfo</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #edf2ed;
+            color: #26382c;
+            padding: 20px;
+            margin: 0;
+        }
+
+        main {
+            max-width: 450px;
+            margin: 20px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #00000015;
+        }
+
+        h1 {
+            text-align: center;
+            color: #315d45;
+        }
+
+        h2 {
+            font-size: 20px;
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            font-size: 16px;
+            border: 1px solid #cccccc;
+            border-radius: 8px;
+        }
+
+        button {
+            background: #315d45;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:disabled {
+            background: #999999;
+            cursor: not-allowed;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        .success {
+            color: #267a39;
+        }
+
+        .error {
+            color: #b32626;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<main>
+
+    <h1>KitchInfo</h1>
+
+    <h2 id="itemName">Reading QR code...</h2>
+
+    <form id="transactionForm">
+
+        <label for="username">Username</label>
+
+        <input
+            id="username"
+            type="text"
+            placeholder="Enter your KitchInfo username"
+            required
+        >
+
+        <label for="action">Action</label>
+
+        <select id="action" required>
+
+            <option value="add">
+                Add to Inventory
+            </option>
+
+            <option value="remove">
+                Remove from Inventory
+            </option>
+
+            <option value="shop">
+                Add to Shopping List
+            </option>
+
+        </select>
+
+        <label for="quantity">Quantity</label>
+
+        <input
+            id="quantity"
+            type="number"
+            min="0.000001"
+            step="any"
+            value="1"
+            required
+        >
+
+        <div id="expirySection">
+
+            <label for="expiryDate">Expiry Date</label>
+
+            <input
+                id="expiryDate"
+                type="date"
+                required
+            >
+
+        </div>
+
+        <button id="submitButton" type="submit">
+            Save Changes
+        </button>
+
+    </form>
+
+    <p id="message" role="status"></p>
+
+</main>
+
+<script>
+
+// ==================================================
+// FLASK SERVER ADDRESS
+// ==================================================
+
+const FLASK_URL =
+    "https://YOUR_USERNAME.pythonanywhere.com";
+
+
+// ==================================================
+// HTML ELEMENTS
+// ==================================================
+
+const usernameInput =
+    document.getElementById("username");
+
+const actionInput =
+    document.getElementById("action");
+
+const quantityInput =
+    document.getElementById("quantity");
+
+const expiryInput =
+    document.getElementById("expiryDate");
+
+const expirySection =
+    document.getElementById("expirySection");
+
+const itemName =
+    document.getElementById("itemName");
+
+const form =
+    document.getElementById("transactionForm");
+
+const message =
+    document.getElementById("message");
+
+const submitButton =
+    document.getElementById("submitButton");
+
+
+// ==================================================
+// READ EXISTING QR CODE
+// ==================================================
+
+const params = new URLSearchParams(
+    window.location.search
+);
+
+const type = (
+    params.get("type") ||
+    (params.has("ingredientID") ? "ingredient" :
+     params.has("mealID") ? "meal" : "")
+).toLowerCase();
+
+const id = Number(
+    params.get("id") ||
+    params.get("ingredientID") ||
+    params.get("mealID")
+);
+
+const validQR =
+    Number.isSafeInteger(id) &&
+    id > 0 &&
+    ["ingredient", "meal"].includes(type);
+
+
+// ==================================================
+// DISPLAY SCANNED ITEM
+// ==================================================
+
+if (!validQR) {
+
+    itemName.textContent = "Invalid QR Code";
+
+    submitButton.disabled = true;
+
+    message.textContent =
+        "Please scan a valid KitchInfo QR code.";
+
+    message.className = "error";
+
+} else if (type === "ingredient") {
+
+    itemName.textContent = "Ingredient #" + id;
+
+} else if (type === "meal") {
+
+    itemName.textContent = "Meal #" + id;
+
+    quantityInput.previousElementSibling.textContent =
+        "Number of Servings";
+
+    actionInput.options[0].textContent =
+        "Add Meal to Inventory";
+
+    actionInput.options[1].textContent =
+        "Remove Meal from Inventory";
+
+    actionInput.options[2].textContent =
+        "Add Meal Ingredients to Shopping List";
+
+}
+
+
+// ==================================================
+// REMEMBER USERNAME
+// ==================================================
+
+try {
+
+    usernameInput.value =
+        localStorage.getItem("kitchinfo_username") || "";
+
+} catch (error) {
+
+    // Continue if browser storage is unavailable.
+
+}
+
+
+// ==================================================
+// DEFAULT EXPIRY DATE: ONE MONTH AHEAD
+// ==================================================
+
+const expiry = new Date();
+
+const originalDay = expiry.getDate();
+
+expiry.setDate(1);
+
+expiry.setMonth(expiry.getMonth() + 1);
+
+const lastDay = new Date(
+    expiry.getFullYear(),
+    expiry.getMonth() + 1,
+    0
+).getDate();
+
+expiry.setDate(
+    Math.min(originalDay, lastDay)
+);
+
+expiryInput.value =
+    expiry.getFullYear() + "-" +
+    String(expiry.getMonth() + 1).padStart(2, "0") + "-" +
+    String(expiry.getDate()).padStart(2, "0");
+
+
+// ==================================================
+// SHOW EXPIRY ONLY WHEN ADDING INVENTORY
+// ==================================================
+
+function updateExpiryVisibility() {
+
+    const adding = actionInput.value === "add";
+
+    expirySection.hidden = !adding;
+
+    expiryInput.required = adding;
+
+}
+
+actionInput.addEventListener(
+    "change",
+    updateExpiryVisibility
+);
+
+updateExpiryVisibility();
+
+
+// ==================================================
+// SUBMIT TRANSACTION TO FLASK
+// ==================================================
+
+let pendingTransaction = null;
+
+form.addEventListener("input", () => {
+    pendingTransaction = null;
+});
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    message.textContent = "";
+
+    const username = usernameInput.value.trim();
+
+    const action = actionInput.value;
+
+    const quantity = Number(quantityInput.value);
+
+
+    // VALIDATE INPUT
+
+    if (!validQR ||
+        !username ||
+        !Number.isFinite(quantity) ||
+        quantity <= 0 ||
+        !["add", "remove", "shop"].includes(action)) {
+
+        message.textContent =
+            "Please enter valid information.";
+
+        message.className = "error";
+
+        return;
+
+    }
+
+
+    // REMEMBER USERNAME
+
+    try {
+
+        localStorage.setItem(
+            "kitchinfo_username",
+            username
+        );
+
+    } catch (error) {
+
+        // Continue without saving username.
+
+    }
+
+
+    // CREATE JSON TRANSACTION
+    // Reuse the ID if an unchanged submission is retried.
+
+    if (!pendingTransaction) {
+
+        pendingTransaction = {
+
+            transactionID: crypto.randomUUID(),
+
+            username: username,
+
+            type: type,
+
+            action: action,
+
+            quantity: quantity,
+
+            expiry_date:
+                action === "add"
+                ? expiryInput.value
+                : null
+
+        };
+
+        if (type === "ingredient") {
+
+            pendingTransaction.ingredientID = id;
+
+        } else {
+
+            pendingTransaction.mealID = id;
+
+        }
+
+    }
+
+
+    // SEND TO FLASK
+
+    submitButton.disabled = true;
+
+    submitButton.textContent = "Saving...";
+
+    try {
+
+        const response = await fetch(
+            FLASK_URL + "/submit_transaction",
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(pendingTransaction)
+
+            }
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Server returned HTTP " + response.status
+            );
+
+        }
+
+        const result = await response.json();
+
+        if (result.success !== true) {
+
+            throw new Error(
+                result.message || "Transaction rejected."
+            );
+
+        }
+
+        message.textContent =
+            "Transaction saved successfully. " +
+            "It will be available when you log into KitchInfo.";
+
+        message.className = "success";
+
+        pendingTransaction = null;
+
+    } catch (error) {
+
+        message.textContent =
+            "Unable to confirm that the transaction was saved. " +
+            error.message;
+
+        message.className = "error";
+
+    } finally {
+
+        submitButton.disabled = false;
+
+        submitButton.textContent = "Save Changes";
+
+    }
+
+});
+
+</script>
+
+</body>
+
+</html>
