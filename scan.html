@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitchInfo</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: Arial,sans-serif; background:#edf2ed; color:#26382c; margin:0; padding:20px; }
+main { max-width:450px; margin:30px auto; padding:25px; background:white; border-radius:15px; box-shadow:0 4px 15px #00000015; }
+h1,h2 { text-align:center; color:#315d45; }
+#user { background:#edf2ed; padding:12px; border-radius:8px; }
+label { display:block; margin-top:18px; font-weight:bold; }
+input,select,button { width:100%; padding:12px; margin-top:8px; font-size:16px; border-radius:8px; border:1px solid #ccc; }
+button { background:#315d45; color:white; border:0; margin-top:20px; }
+button:disabled { background:#aaa; }
+[hidden] { display:none !important; }
+#message { overflow-wrap:anywhere; }
+</style>
+</head>
+<body><main>
+<h1>KitchInfo</h1>
+<p id="user" hidden></p>
+<h2 id="item">Loading item...</h2>
+<ul id="ingredients" hidden></ul>
+<section id="actions" hidden>
+<label for="action">Select Action</label>
+<select id="action"></select>
+<label for="quantity" id="unit">Quantity</label>
+<input id="quantity" type="number" min="0.000001" step="any" value="1">
+<div id="expirySection"><label for="expiry">Expiry Date</label><input id="expiry" type="date"></div>
+<button disabled>Save Changes</button>
+</section>
+<p id="message" role="status"></p>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const type = params.get('type');
+const id = Number(params.get('id'));
+async function loadItem() {
+    try {
+        if (!['ingredient','meal'].includes(type) || !Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid QR code.');
+        const response = await fetch('/api/scan-item?' + new URLSearchParams({type,id:String(id)}), {cache:'no-store'});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to load item.');
+        el('user').textContent = 'Connected as ' + data.username;
+        el('user').hidden = false;
+        el('item').textContent = data.name;
+        el('unit').textContent = type === 'meal' ? 'Number of servings' : 'Quantity (' + (data.measure || 'standard unit') + ')';
+        const actions = type === 'meal' ? ['Record Meal Cooked','Add to Leftovers','Add Ingredients to Shopping List'] : ['Add to Inventory','Remove from Inventory','Add to Shopping List'];
+        actions.forEach((name,i) => el('action').add(new Option(name,String(i))));
+        const updateExpiry = () => el('expirySection').hidden = type !== 'ingredient' || el('action').value !== '0';
+        el('action').addEventListener('change',updateExpiry);
+        updateExpiry();
+        if (type === 'meal') {
+            for (const ingredient of data.ingredients) {
+                const li = document.createElement('li');
+                li.textContent = `${ingredient.amount} ${ingredient.abbreviation || ''} ${ingredient.ingredient}`;
+                el('ingredients').append(li);
+            }
+            el('ingredients').hidden = false;
+        }
+        el('actions').hidden = false;
+        el('message').textContent = 'Item lookup successful. Saving will be enabled after transaction authorization is implemented.';
+    } catch (error) {
+        el('item').textContent = 'Item unavailable';
+        el('message').textContent = error.message;
+    }
+}
+loadItem();
+</script></body></html>
