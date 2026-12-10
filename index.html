@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>KitchInfo</title><style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #edf2ed;
+            color: #26382c;
+            margin: 0;
+            padding: 20px;
+        }
+
+        main {
+            max-width: 450px;
+            margin: 30px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #00000015;
+        }
+
+        h1 {
+            text-align: center;
+            color: #315d45;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 21px;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 1px solid #cccccc;
+        }
+
+        button {
+            background: #315d45;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:disabled {
+            background: #aaaaaa;
+            cursor: not-allowed;
+        }
+
+        .secondary-button {
+            background: #e5ebe5;
+            color: #315d45;
+        }
+
+        .user-info {
+            padding: 12px;
+            background: #edf2ed;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-top: 20px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .success {
+            color: #267a39;
+        }
+
+        .error {
+            color: #b32626;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        footer {
+            text-align: center;
+            color: #777777;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+
+    </style></head><body><main><h1>KitchInfo</h1><h2 id="heading">Connect to KitchInfo</h2><p id="message" role="status"></p><form id="serverForm"><label for="server">KitchInfo server address</label><input id="server" placeholder="http://192.168.1.10:5000" required><button>Continue to KitchInfo</button></form><button id="forget" class="secondary-button">Forget saved server</button><footer>KitchInfo | Version 2.0</footer></main><script>
+const params = new URLSearchParams(location.search);
+const type = (params.get('type') || (params.has('ingredientID') ? 'ingredient' : params.has('mealID') ? 'meal' : '')).toLowerCase();
+const id = Number(params.get('id') || params.get('ingredientID') || params.get('mealID'));
+const token = new URLSearchParams(location.hash.slice(1)).get('token');
+const input = document.getElementById('server');
+const message = document.getElementById('message');
+const key = 'kitchinfo_server';
+function validate(value) {
+    const u = new URL(value.trim());
+    const a = u.hostname.split('.').map(Number);
+    const privateIP = a.length === 4 && a.every(n => Number.isInteger(n) && n >= 0 && n <= 255) && (a[0] === 10 || (a[0] === 192 && a[1] === 168) || (a[0] === 172 && a[1] >= 16 && a[1] <= 31));
+    if (!privateIP || u.protocol !== 'http:' || u.port !== '5000' || u.username || u.password || u.pathname !== '/' || u.search || u.hash) throw new Error('Enter a private network HTTP address on port 5000.');
+    return u.origin;
+}
+function proceed() {
+    try {
+        const server = validate(input.value);
+        let target;
+        if (type === 'pair') {
+            if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error('Scan a fresh pairing QR code.');
+            if (server !== validate(params.get('server') || '')) throw new Error('Generate a fresh pairing code for this server address.');
+            target = server + '/pair#token=' + encodeURIComponent(token);
+        } else if (['ingredient','meal'].includes(type) && Number.isSafeInteger(id) && id > 0) {
+            target = server + '/scan?' + new URLSearchParams({type, id: String(id)});
+        } else {
+            target = server + '/api/device';
+        }
+        try { localStorage.setItem(key, server); } catch (_) {}
+        location.assign(target);
+    } catch (e) { message.textContent = e.message; }
+}
+try { input.value = localStorage.getItem(key) || ''; } catch (_) {}
+if (type === 'pair') {
+    input.value = params.get('server') || '';
+    input.readOnly = true;
+    message.textContent = 'Confirm this is the address displayed in your KitchInfo application before continuing.';
+} else if (['ingredient','meal'].includes(type)) {
+    document.getElementById('heading').textContent = params.get('name') || 'Scanned item';
+    message.textContent = 'Open your item on your KitchInfo server. Keep KitchInfo running on the same Wi-Fi.';
+} else { message.textContent = 'Scan a pairing code from KitchInfo to connect your phone.'; }
+document.getElementById('serverForm').addEventListener('submit', e => { e.preventDefault(); proceed(); });
+document.getElementById('forget').addEventListener('click', () => { try { localStorage.removeItem(key); } catch (_) {} if (type !== 'pair') input.value = ''; message.textContent = 'Saved address cleared. Scan a fresh pairing code if needed.'; });
+</script></body></html>
